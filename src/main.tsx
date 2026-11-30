@@ -7,6 +7,7 @@ import { AuthProvider } from './auth';
 import { DirectoryProvider } from './directory';
 import { NavigationGuardProvider } from './navigation';
 import './styles.css';
+import './components/notifications.css';
 function LoadFailure() {
   return <main className="empty-state"><h1>Halaman gagal dimuat</h1><p>Halaman atau aset aplikasi tidak dapat dimuat. Muat ulang untuk mencoba kembali. Data yang sudah disimpan tidak dihapus; input yang belum disimpan mungkin hilang.</p><button className="button button-primary" onClick={() => window.location.reload()}>Muat ulang aplikasi</button></main>;
 }

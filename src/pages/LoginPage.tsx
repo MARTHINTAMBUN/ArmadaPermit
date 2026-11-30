@@ -53,14 +53,15 @@ export default function LoginPage() {
         <dl className="login-role-list">
           <div><dt>Vendor</dt><dd>Lengkapi pengajuan dan perbaiki revisi.</dd></div>
           <div><dt>Safety / Pre-Delivery Officer</dt><dd>Kedua akun berbagi satu antrean dan satu checklist. Salah satu petugas memberi satu keputusan, menerbitkan, lalu mencetak permit.</dd></div>
+          <div><dt>Admin</dt><dd>memiliki portal terpisah untuk pemantauan, direktori, dan pengaturan.</dd></div>
         </dl>
-        <p className="login-additional-roles">Admin memiliki portal terpisah untuk pemantauan, direktori, dan pengaturan.</p>
       </div>
       <p className="login-information-footer">Masuk dengan email dan kata sandi akun yang dibuat admin.</p>
     </aside>
 
     <main id="main" className="login-main" aria-labelledby="login-title">
       <div className="login-content">
+        <div className="login-card">
         <div className="login-heading">
           <h1 id="login-title">Masuk ke ARMADA</h1>
           <p>Gunakan akun Anda. Ruang kerja akan terbuka sesuai peran akun.</p>
@@ -89,6 +90,7 @@ export default function LoginPage() {
 
           <button className="login-submit" type="submit" disabled={pending || loading}>{pending ? 'Memeriksa akun…' : 'Masuk'}</button>
         </form>
+        </div>
 
         <aside className="login-demo-note" id="login-demo-note" aria-labelledby="login-demo-note-title">
           <h2 id="login-demo-note-title">Tentang penerapan lokal</h2>

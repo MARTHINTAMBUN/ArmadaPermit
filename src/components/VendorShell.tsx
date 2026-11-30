@@ -45,6 +45,7 @@ export default function VendorShell() {
             {account && <Notifications permits={permits} role={role} accountId={account.id}/>}
           </nav>
           <div className="vendor-role-switcher">
+            <span className="vendor-account-avatar" aria-hidden="true">{account?.name.split(' ').map(word => word[0]).join('').slice(0, 2)}</span>
             <div className="vendor-account-copy"><span>Portal Operasional · {account?.name}</span><strong>{account?.email}</strong></div>
             <button type="button" className="vendor-logout" onClick={() => void logout()} aria-label="Keluar dari akun Vendor" title="Keluar dari akun Vendor"><LogOut size={20} aria-hidden="true"/></button>
           </div>

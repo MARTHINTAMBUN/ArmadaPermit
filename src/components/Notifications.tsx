@@ -1,9 +1,27 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  BadgeCheck,
+  Bell,
+  BellRing,
+  CheckCheck,
+  CircleX,
+  ClipboardCheck,
+  Clock,
+  FilePenLine,
+  Gavel,
+  ListFilter,
+  RefreshCw,
+  Send,
+  ShieldX,
+  TimerOff,
+  Truck,
+  type LucideIcon,
+} from 'lucide-react';
 import type { Permit, Role } from '../types';
-import { deriveNotifications, type PermitNotification } from '../lib/notifications';
+import { deriveNotifications, type NotificationKind, type PermitNotification } from '../lib/notifications';
 import { PortalLink } from './PortalLink';
 import { Button } from './ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from './ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from './ui/dialog';
 import { api } from '../lib/api';
 
 export interface NotificationsProps {
@@ -24,6 +42,71 @@ function isPendingTask(notification: PermitNotification): boolean {
 }
 
 type StageFilter = 'all' | 'ut_entry' | 'ut_decision';
+
+type KindTone = 'amber' | 'red' | 'green' | 'blue' | 'gold' | 'navy';
+
+const kindIcons: Record<NotificationKind, LucideIcon> = {
+  revision: FilePenLine,
+  rejected: CircleX,
+  issued: BadgeCheck,
+  submitted: Send,
+  review: ClipboardCheck,
+  ut_entry: Truck,
+  ut_decision: Gavel,
+  expiring: Clock,
+  expired: TimerOff,
+  revoked: ShieldX,
+};
+
+const kindTones: Record<NotificationKind, KindTone> = {
+  revision: 'amber',
+  rejected: 'red',
+  issued: 'green',
+  submitted: 'blue',
+  review: 'blue',
+  ut_entry: 'gold',
+  ut_decision: 'navy',
+  expiring: 'amber',
+  expired: 'amber',
+  revoked: 'red',
+};
+
+const stageOptions: Array<{ value: StageFilter; label: string }> = [
+  { value: 'all', label: 'Semua' },
+  { value: 'ut_entry', label: 'Menunggu kedatangan' },
+  { value: 'ut_decision', label: 'Menunggu keputusan' },
+];
+
+const relativeFormatter = new Intl.RelativeTimeFormat('id-ID', { numeric: 'auto' });
+const absoluteFormatter = new Intl.DateTimeFormat('id-ID', { dateStyle: 'full', timeStyle: 'short' });
+const relativeUnits: Array<[Intl.RelativeTimeFormatUnit, number]> = [
+  ['year', 1000 * 60 * 60 * 24 * 365],
+  ['month', 1000 * 60 * 60 * 24 * 30],
+  ['week', 1000 * 60 * 60 * 24 * 7],
+  ['day', 1000 * 60 * 60 * 24],
+  ['hour', 1000 * 60 * 60],
+  ['minute', 1000 * 60],
+];
+
+function relativeTime(value: string, now: Date): string {
+  const date = new Date(value);
+  const delta = date.getTime() - now.getTime();
+  const absolute = Math.abs(delta);
+  if (absolute < 60_000) return 'Hari ini';
+  const [unit, size] = relativeUnits.find(([, unitSize]) => absolute >= unitSize) ?? ['minute', 60_000];
+  const label = relativeFormatter.format(Math.round(delta / size), unit);
+  return label.charAt(0).toUpperCase() + label.slice(1);
+}
+
+function LoadingSkeleton() {
+  return <div className="notif-skeleton" aria-busy="true">
+    <p className="notif-visually-hidden" role="status">Memuat status baca dari server lokal...</p>
+    {[0, 1, 2].map(row => <div key={row} className="notif-skeleton-row" aria-hidden="true">
+      <span className="notif-skeleton-icon"/>
+      <span className="notif-skeleton-lines"><span/><span/></span>
+    </div>)}
+  </div>;
+}
 
 function AccountNotifications({ permits, role }: NotificationsProps) {
   const [readState, setReadState] = useState<ReadState>({ ids: new Set(), pending: new Set(), error: null });
@@ -127,82 +210,136 @@ function AccountNotifications({ permits, role }: NotificationsProps) {
   }
 
   const listPath = role === 'safety' ? '/review/safety' : '/pengajuan';
+  const statusText = saving
+    ? 'Menyimpan status baca...'
+    : readLoading
+      ? 'Memuat status baca...'
+      : readState.error
+        ? 'Status baca perlu disinkronkan'
+        : 'Status baca tersimpan per akun';
 
   return <Dialog open={open} onOpenChange={next => { setOpen(next); if (next) setNow(new Date()); }}>
     <DialogTrigger asChild>
-      <Button type="button" variant="outline" className="notifications-trigger" aria-label={`Notifikasi, ${unread} belum dibaca${pendingUT ? `, ${pendingUT} tindak lanjut UT menunggu` : ''}`} style={{ minHeight: 44, flexWrap: 'wrap' }}>
-        <span>Notifikasi ({unread})</span>{pendingUT > 0 && <span>· {pendingUT} menunggu</span>}
+      <Button
+        type="button"
+        variant="outline"
+        className="notifications-trigger"
+        aria-label={`Notifikasi, ${unread} belum dibaca${pendingUT ? `, ${pendingUT} tindak lanjut UT menunggu` : ''}`}
+      >
+        <Bell size={18} aria-hidden="true"/>
+        <span className="notifications-trigger-label">Notifikasi</span>
+        {unread > 0 && <span className="notifications-count" aria-hidden="true">{unread}</span>}
       </Button>
     </DialogTrigger>
-    <DialogContent className="notifications-dialog" style={{ overflowWrap: 'anywhere' }}>
-      <DialogHeader>
-        <DialogTitle>Notifikasi permit</DialogTitle>
-        <DialogDescription>Notifikasi mengikuti data pengajuan. Status baca disimpan per akun di server lokal; email dan push browser tidak dikirim.</DialogDescription>
-      </DialogHeader>
-      {readLoading && <p role="status">Memuat status baca dari server lokal...</p>}
-      {readState.error && <div className="alert alert-warning" role="alert">
-        <p>{readState.error}</p>
-        <Button type="button" variant="outline" disabled={saving} style={{ minHeight: 44, marginTop: 10 }} onClick={() => void saveReadState()}>Simpan status baca lagi</Button>
-      </div>}
-      <div className="toolbar" style={{ justifyContent: 'space-between' }}>
-        {role === 'safety' && <label className="filter-field" htmlFor="notifications-stage">
-          <span>Tahap tindak lanjut UT</span>
-          <select id="notifications-stage" style={{ minHeight: 44 }} value={stage} onChange={event => setStage(event.target.value as StageFilter)}>
-            <option value="all">Semua</option>
-            <option value="ut_entry">Menunggu kedatangan</option>
-            <option value="ut_decision">Menunggu keputusan</option>
-          </select>
-        </label>}
-        <p className="muted" role="status">{activeStage === 'all'
+    <DialogContent className="notifications-sheet">
+      <header className="notif-head">
+        <div className="notif-head-title">
+          <span className="notif-head-icon" aria-hidden="true"><BellRing size={18}/></span>
+          <div className="notif-head-copy">
+            <DialogTitle className="notif-title">Notifikasi permit</DialogTitle>
+            <DialogDescription className="notif-description">Notifikasi mengikuti data pengajuan. Status baca disimpan per akun di server lokal; email dan push browser tidak dikirim.</DialogDescription>
+          </div>
+        </div>
+        <div className="notif-head-actions">
+          <p className="notif-status" role="status" aria-atomic="true">
+            <span className={`notif-status-dot${unread ? ' is-active' : ''}`} aria-hidden="true"/>
+            <strong>{unread}</strong> belum dibaca
+          </p>
+          <Button type="button" variant="outline" className="notif-mark-all" disabled={!unread || saving} onClick={() => void saveReadState(new Set(notifications.map(notification => notification.id)))}>Tandai semua dibaca</Button>
+        </div>
+      </header>
+
+      <div className="notif-body">
+        {role === 'safety' && <div className="notif-filters">
+          <div className="notif-segment" role="group" aria-label="Saring tahap tindak lanjut UT">
+            {stageOptions.map(option => <button
+              key={option.value}
+              type="button"
+              className="notif-segment-button"
+              aria-pressed={stage === option.value}
+              onClick={() => setStage(option.value)}
+            >{option.label}</button>)}
+          </div>
+        </div>}
+        {notifications.length > 0 && <p className="notif-summary">{activeStage === 'all'
           ? `${unread} belum dibaca dari ${notifications.length} notifikasi`
-          : `${visible.length} dari ${notifications.length} notifikasi ditampilkan · ${unread} belum dibaca`}</p>
-        <Button type="button" variant="outline" disabled={!unread || saving} style={{ minHeight: 44 }} onClick={() => void saveReadState(new Set(notifications.map(notification => notification.id)))}>Tandai semua dibaca</Button>
+          : `Menampilkan ${visible.length} dari ${notifications.length} notifikasi · ${unread} belum dibaca`}</p>}
+
+        {readState.error && <div className="notif-alert" role="alert">
+          <RefreshCw size={18} aria-hidden="true"/>
+          <div>
+            <p>{readState.error}</p>
+            <Button type="button" variant="outline" className="notif-retry" disabled={saving} onClick={() => void saveReadState()}>Simpan status baca lagi</Button>
+          </div>
+        </div>}
+
+        {pendingUT > 0 && <div className="notif-notice" role="status">
+          <Truck size={16} aria-hidden="true"/>
+          <p><strong>{pendingUT} tindak lanjut UT menunggu.</strong> Konfirmasikan masuk UT saat armada tiba, lalu catat keputusan angkat unit. Dibaca bukan berarti selesai.</p>
+        </div>}
+
+        {readLoading ? <LoadingSkeleton/> : visible.length ? <ul className="notif-list" aria-label="Daftar notifikasi permit">
+          {visible.map(notification => {
+            const isRead = readState.ids.has(notification.id);
+            const pending = role === 'safety' && isPendingTask(notification);
+            const path = role === 'safety' && (notification.kind === 'submitted' || notification.kind === 'review')
+              ? `/review/safety/${encodeURIComponent(notification.permitId)}`
+              : `/pengajuan/${encodeURIComponent(notification.permitId)}${pending ? '#operasional-ut' : ''}`;
+            const deadline = notification.kind === 'expiring' || notification.kind === 'expired';
+            const Icon = kindIcons[notification.kind];
+            const tone = kindTones[notification.kind];
+            const relative = notification.date ? relativeTime(notification.date, now) : null;
+            const absolute = notification.date ? absoluteFormatter.format(new Date(notification.date)) : null;
+            const dateTitle = absolute ? `${deadline ? 'Batas masa permit' : 'Tanggal catatan'}: ${absolute}` : undefined;
+            return <li key={notification.id} className={`notif-item${isRead ? '' : ' is-unread'}`}>
+              <span className={`notif-kind notif-kind--${tone}`} aria-hidden="true"><Icon size={18}/></span>
+              <div className="notif-main">
+                <div className="notif-meta">
+                  {!isRead && <span className="notif-unread"><span className="notif-dot" aria-hidden="true"/>Belum dibaca</span>}
+                  {pending && <span className={`notif-stage notif-stage--${notification.kind}`}>{notification.kind === 'ut_entry' ? 'Menunggu kedatangan armada' : 'Menunggu keputusan angkat unit'}</span>}
+                  {notification.date && relative
+                    ? <time className="notif-time" dateTime={notification.date} title={dateTitle}>{relative}</time>
+                    : <span className="notif-time">Tanggal tidak tersedia</span>}
+                </div>
+                <h3 className="notif-title-item">{notification.title}</h3>
+                <p className="notif-description-item">{notification.description}</p>
+                <div className="notif-actions">
+                  <Button asChild variant="outline" className="notif-action-primary">
+                    <PortalLink to={path} onClick={event => {
+                      if (!isRead) markRead(notification.id);
+                      if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) setOpen(false);
+                    }}>{pending ? 'Buka tindak lanjut UT' : role === 'safety' ? 'Buka pemeriksaan' : 'Buka detail pengajuan'}</PortalLink>
+                  </Button>
+                  {!isRead && <Button type="button" variant="ghost" className="notif-action-secondary" disabled={saving} aria-label={`Tandai dibaca: ${notification.title}`} onClick={() => markRead(notification.id)}>Tandai dibaca</Button>}
+                </div>
+              </div>
+            </li>;
+          })}
+        </ul> : activeStage !== 'all' && notifications.length ? <div className="notif-empty">
+          <span className="notif-empty-icon" aria-hidden="true"><ListFilter size={24}/></span>
+          <h3>Tidak ada tugas pada tahap ini</h3>
+          <p>{activeStage === 'ut_entry'
+            ? 'Tidak ada armada yang menunggu kedatangan untuk dikonfirmasi masuk UT.'
+            : 'Tidak ada armada yang menunggu keputusan setelah masuk UT.'} Filter menyembunyikan {notifications.length} notifikasi lain.</p>
+          <Button type="button" variant="outline" className="notif-empty-action" onClick={() => setStage('all')}>Tampilkan semua notifikasi ({notifications.length})</Button>
+        </div> : <div className="notif-empty notif-empty--default">
+          <span className="notif-empty-icon" aria-hidden="true"><CheckCheck size={24}/></span>
+          <h3>Belum ada notifikasi permit</h3>
+          <p>{role === 'vendor'
+            ? 'Keputusan pemeriksaan, keputusan operasional UT, dan pengingat akhir masa permit akan muncul di sini.'
+            : role === 'safety'
+              ? 'Tidak ada antrean pemeriksaan, konfirmasi masuk UT, atau keputusan operasional UT yang perlu dicatat saat ini.'
+              : 'Tidak ada permit yang mendekati akhir masa, berakhir, atau dicabut pada data saat ini.'}</p>
+          <Button asChild variant="outline" className="notif-empty-action">
+            <PortalLink to={listPath} onClick={() => setOpen(false)}>{role === 'safety' ? 'Buka antrean pemeriksaan' : 'Buka daftar pengajuan'}</PortalLink>
+          </Button>
+        </div>}
       </div>
-      {pendingUT > 0 && <div className="alert" role="status"><strong>{pendingUT} tindak lanjut UT menunggu.</strong><p>Konfirmasikan masuk UT saat armada tiba, lalu catat keputusan angkat unit. Dibaca bukan berarti selesai.</p></div>}
-      {visible.length ? <ul className="audit-list" aria-label="Daftar notifikasi permit">
-        {visible.map(notification => {
-          const isRead = readState.ids.has(notification.id);
-          const pending = role === 'safety' && isPendingTask(notification);
-          const path = role === 'safety' && (notification.kind === 'submitted' || notification.kind === 'review')
-            ? `/review/safety/${encodeURIComponent(notification.permitId)}`
-            : `/pengajuan/${encodeURIComponent(notification.permitId)}${pending ? '#operasional-ut' : ''}`;
-          const deadline = notification.kind === 'expiring' || notification.kind === 'expired';
-          return <li key={notification.id} className="audit-item" style={{ display: 'grid', gap: 10, minWidth: 0 }}>
-            <div>
-              <p className="muted">{isRead ? 'Sudah dibaca' : 'Belum dibaca'}</p>
-              <h3>{notification.title}</h3>
-              {pending && <p className="font-semibold">{notification.kind === 'ut_entry' ? 'Menunggu kedatangan armada' : 'Menunggu keputusan angkat unit'}</p>}
-            </div>
-            <p>{notification.description}</p>
-            <p className="muted">{notification.date
-              ? <>{deadline ? 'Batas masa permit: ' : 'Tanggal catatan: '}<time dateTime={notification.date}>{new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', ...(deadline ? {} : { timeStyle: 'short' as const }) }).format(new Date(notification.date))}</time></>
-              : 'Tanggal kejadian tidak tersedia pada data pengajuan.'}</p>
-            <div className="toolbar">
-              <Button asChild variant="outline" style={{ minHeight: 44 }}>
-                <PortalLink to={path} onClick={event => {
-                  if (!isRead) markRead(notification.id);
-                  if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) setOpen(false);
-                }}>{pending ? 'Buka tindak lanjut UT' : role === 'safety' ? 'Buka pemeriksaan' : 'Buka detail pengajuan'}</PortalLink>
-              </Button>
-              {!isRead && <Button type="button" variant="ghost" disabled={saving} style={{ minHeight: 44 }} aria-label={`Tandai dibaca: ${notification.title}`} onClick={() => markRead(notification.id)}>Tandai dibaca</Button>}
-            </div>
-          </li>;
-        })}
-      </ul> : activeStage !== 'all' && notifications.length ? <div className="empty-state" style={{ padding: '24px 0' }}>
-        <h3>Tidak ada tugas pada tahap ini</h3>
-        <p>{activeStage === 'ut_entry'
-          ? 'Tidak ada armada yang menunggu kedatangan untuk dikonfirmasi masuk UT.'
-          : 'Tidak ada armada yang menunggu keputusan setelah masuk UT.'} Filter tahap menyembunyikan {notifications.length} notifikasi lain. Pilih Semua untuk melihatnya.</p>
-        <Button type="button" variant="outline" style={{ minHeight: 44 }} onClick={() => setStage('all')}>Tampilkan semua notifikasi ({notifications.length})</Button>
-      </div> : <div className="empty-state" style={{ padding: '24px 0' }}>
-        <h3>Belum ada notifikasi permit</h3>
-        <p>{role === 'vendor'
-          ? 'Keputusan pemeriksaan, keputusan operasional UT, dan pengingat akhir masa permit akan muncul dari pengajuan organisasi Anda.'
-          : role === 'safety'
-            ? 'Tidak ada antrean pemeriksaan, konfirmasi masuk UT, atau keputusan operasional UT yang perlu dicatat.'
-            : 'Tidak ada permit mendekati akhir masa, berakhir, atau dicabut pada data saat ini.'}</p>
-        <Button asChild variant="outline" style={{ minHeight: 44 }}><PortalLink to={listPath} onClick={() => setOpen(false)}>{role === 'safety' ? 'Buka antrean pemeriksaan' : 'Buka daftar pengajuan'}</PortalLink></Button>
-      </div>}
+
+      <footer className="notif-foot">
+        <p className="notif-foot-status" role="status">{statusText}</p>
+        <p className="notif-foot-meta">{notifications.length} notifikasi</p>
+      </footer>
     </DialogContent>
   </Dialog>;
 }
