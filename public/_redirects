@@ -1,0 +1,6 @@
+# Existing static files take precedence; missing /assets/* requests remain 404s.
+/login       /index.html  200
+/admin       /index.html  200
+/admin/*     /index.html  200
+/portal      /index.html  200
+/portal/*    /index.html  200

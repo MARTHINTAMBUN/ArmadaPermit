@@ -1,0 +1,326 @@
+.vendor-submissions {
+  color: #193449;
+  min-width: 0;
+}
+
+.vendor-submissions__heading {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1.25rem;
+  margin-bottom: 1.5rem;
+}
+
+.vendor-submissions__heading h1 {
+  font-size: clamp(1.7rem, 3vw, 2.25rem);
+  line-height: 1.2;
+  margin: .35rem 0 .75rem;
+  letter-spacing: -.035em;
+}
+
+.vendor-submissions__heading p {
+  color: #465b64;
+  margin: 0;
+  max-width: 42rem;
+}
+
+.vendor-submissions__heading .vendor-submissions__kicker {
+  color: #14634e;
+  font-size: .875rem;
+  font-weight: 650;
+}
+
+.vendor-submissions__demo {
+  color: #465b64;
+  font-size: .875rem;
+  line-height: 1.6;
+  margin: 0 0 1.5rem;
+}
+
+.vendor-submissions__workspace {
+  min-width: 0;
+}
+
+.vendor-submissions__filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: end;
+  gap: 1rem;
+  padding: 1rem;
+  border: 1px solid #c5d6d0;
+  border-radius: .5rem;
+  background: #fff;
+}
+
+.vendor-submissions label {
+  display: grid;
+  gap: .4rem;
+  min-width: 0;
+  font-size: .8125rem;
+  font-weight: 600;
+  color: #193449;
+}
+
+.vendor-submissions input,
+.vendor-submissions select {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  border: 1px solid #748a82;
+  border-radius: .375rem;
+  padding: .625rem .75rem;
+  background: #fff;
+  color: #193449;
+  font: inherit;
+  font-size: .875rem;
+  font-weight: 400;
+}
+
+.vendor-submissions input::placeholder {
+  color: #52636b;
+  opacity: 1;
+}
+
+.vendor-submissions button,
+.vendor-submissions select,
+.vendor-submissions a {
+  cursor: pointer;
+}
+
+.vendor-submissions button,
+.vendor-submissions a {
+  min-height: 44px;
+  white-space: normal;
+  text-align: center;
+}
+
+.vendor-submissions button:disabled {
+  cursor: not-allowed;
+}
+
+.vendor-submissions :is(a, button, input, select):focus-visible {
+  outline: 3px solid #14634e;
+  outline-offset: 3px;
+}
+
+.vendor-submissions .vendor-submissions__primary {
+  background: #14634e;
+  border-color: #14634e;
+  color: #fff;
+}
+
+.vendor-submissions .vendor-submissions__primary:hover {
+  background: #104c3d;
+  border-color: #104c3d;
+}
+
+.vendor-submissions .vendor-submissions__primary:active {
+  background: #0c3c30;
+}
+
+.vendor-submissions__results {
+  margin: 1.25rem 0 .75rem;
+  color: #465b64;
+  font-size: .875rem;
+}
+
+.vendor-submissions__list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: .875rem;
+}
+
+.vendor-submissions__row {
+  min-width: 0;
+  padding: 1.125rem;
+  border: 1px solid #c5d6d0;
+  border-radius: .5rem;
+  background: #fff;
+  overflow-wrap: anywhere;
+}
+
+.vendor-submissions__identity {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .75rem;
+}
+
+.vendor-submissions__identity h2 {
+  font-size: 1.25rem;
+  margin: .25rem 0;
+  line-height: 1.35;
+  font-weight: 700;
+}
+
+.vendor-submissions__identity p {
+  color: #465b64;
+  font-size: .875rem;
+  margin: 0;
+}
+
+.vendor-submissions__identity .vendor-submissions__number {
+  font-size: .8125rem;
+  font-weight: 600;
+}
+
+.vendor-submissions__metadata {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .875rem;
+  margin: 1.125rem 0;
+}
+
+.vendor-submissions__metadata div {
+  min-width: 0;
+}
+
+.vendor-submissions__metadata dt {
+  color: #465b64;
+  font-size: .75rem;
+  margin-bottom: .2rem;
+}
+
+.vendor-submissions__metadata dd {
+  margin: 0;
+  font-size: .875rem;
+  line-height: 1.5;
+}
+
+.vendor-submissions__revision {
+  background: #f1f6f5;
+  border-radius: .375rem;
+  padding: .875rem 1rem;
+  margin-bottom: 1rem;
+  font-size: .875rem;
+  color: #193449;
+}
+
+.vendor-submissions__revision p {
+  margin: .3rem 0 0;
+  white-space: pre-wrap;
+  line-height: 1.55;
+}
+
+.vendor-submissions__actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: .625rem;
+}
+
+.vendor-submissions__pagination {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1rem;
+  margin-top: 1.25rem;
+}
+
+.vendor-submissions__pagination label {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .75rem;
+}
+
+.vendor-submissions__pagination select {
+  width: auto;
+  min-width: 4.25rem;
+}
+
+.vendor-submissions__pagination > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .625rem;
+}
+
+.vendor-submissions__pagination span {
+  color: #465b64;
+  font-size: .8125rem;
+}
+
+.vendor-submissions__empty {
+  background: #fff;
+  border: 1px solid #c5d6d0;
+  border-radius: .5rem;
+  padding: 2rem 1.125rem;
+  text-align: center;
+}
+
+.vendor-submissions__empty h2 {
+  font-size: 1.25rem;
+  margin: 0 0 .625rem;
+}
+
+.vendor-submissions__empty p {
+  color: #465b64;
+  margin: 0 auto 1.25rem;
+  max-width: 32rem;
+}
+
+@media (min-width: 36rem) {
+  .vendor-submissions__filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 1.25rem;
+  }
+
+  .vendor-submissions__search {
+    grid-column: 1 / -1;
+  }
+
+  .vendor-submissions__filters > button {
+    justify-self: start;
+  }
+
+  .vendor-submissions__metadata {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .vendor-submissions__row {
+    padding: 1.5rem;
+  }
+
+  .vendor-submissions__actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .vendor-submissions__pagination {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
+@media (min-width: 58rem) {
+  .vendor-submissions__heading {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2rem;
+    margin-bottom: 1rem;
+  }
+
+  .vendor-submissions__heading > a {
+    flex-shrink: 0;
+  }
+
+  .vendor-submissions__filters {
+    grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+  }
+
+  .vendor-submissions__search {
+    grid-column: auto;
+  }
+
+  .vendor-submissions__metadata {
+    grid-template-columns: 1.3fr 1fr 1fr 1.2fr;
+    gap: 1.5rem;
+  }
+}

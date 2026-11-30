@@ -1,0 +1,17 @@
+import { useState } from 'react';
+import { PortalLink as Link } from '../components/PortalLink';
+import { Search, History, ChevronLeft, ChevronRight } from 'lucide-react';
+import { useApp } from '../store';
+import { formatDate } from '../lib/workflow';
+import { ROLE_LABELS } from '../types';
+import { Button } from '../components/ui/button';
+function actorRoleLabel(role: string): string {
+ return Object.prototype.hasOwnProperty.call(ROLE_LABELS, role) ? ROLE_LABELS[role as keyof typeof ROLE_LABELS] : `${role === 'marketing' ? 'Marketing' : role === 'predelivery' ? 'Pre-Delivery Officer' : role} (riwayat)`;
+}
+export default function HistoryPage() {
+ const { permits } = useApp(); const [search,setSearch]=useState(''); const [role,setRole]=useState(''); const [page,setPage]=useState(1);
+ const actorRoles = [...new Set([...Object.keys(ROLE_LABELS), ...permits.flatMap(permit => permit.history.map(entry => entry.role))])];
+ const entries=permits.flatMap(permit=>permit.history.map(entry=>({...entry,number:permit.number,permitId:permit.id}))).filter(entry=>(!role || entry.role===role) && (entry.number+' '+entry.actor+' '+entry.action+' '+entry.note).toLowerCase().includes(search.toLowerCase())).sort((a,b)=>b.date.localeCompare(a.date));
+ const total=Math.max(1,Math.ceil(entries.length/12)); const current=Math.min(page,total);
+ return <div className="stack"><div className="page-heading"><div><p className="page-kicker">JEJAK AKTIVITAS</p><h1>Riwayat & audit trail</h1><p className="page-description">Riwayat keputusan, perubahan, dan penerbitan permit dengan identitas akun serta waktu pencatatan server.</p></div></div><div className="panel"><div className="table-filters"><label className="search-field"><span className="sr-only">Cari riwayat</span><Search size={18}/><input value={search} placeholder="Cari nomor, aktivitas, atau pelaku..." onChange={event=>{setSearch(event.target.value);setPage(1);}}/></label><label className="filter-field"><span>Role pelaku</span><select value={role} onChange={event=>{setRole(event.target.value);setPage(1);}}><option value="">Semua role</option>{actorRoles.map(key=><option key={key} value={key}>{actorRoleLabel(key)}</option>)}</select></label></div><div className="table-wrap"><table className="data-table"><thead><tr><th>Waktu</th><th>Pengajuan</th><th>Aktivitas</th><th>Pelaku</th><th>Catatan</th></tr></thead><tbody>{entries.slice((current-1)*12,current*12).map(entry=><tr key={entry.id}><td className="date-cell">{formatDate(entry.date)}</td><td><Link className="text-link" to={'/pengajuan/'+entry.permitId}>{entry.number}</Link></td><td><strong>{entry.action}</strong></td><td>{entry.actor}<small className="muted block">{actorRoleLabel(entry.role)}</small></td><td className="audit-note">{entry.note || 'Tidak ada catatan'}</td></tr>)}</tbody></table></div>{!entries.length && <div className="empty-state"><History size={30}/><h2>Riwayat tidak ditemukan</h2><p>Ubah kata kunci atau role pelaku.</p><Button variant="outline" onClick={()=>{setSearch('');setRole('');}}>Reset filter</Button></div>}<div className="table-pagination"><p className="muted">{entries.length} aktivitas tercatat</p><div><Button variant="outline" size="icon" disabled={current===1} onClick={()=>setPage(current-1)} aria-label="Riwayat sebelumnya"><ChevronLeft size={16}/></Button><span>{current} / {total}</span><Button variant="outline" size="icon" disabled={current===total} onClick={()=>setPage(current+1)} aria-label="Riwayat berikutnya"><ChevronRight size={16}/></Button></div></div></div></div>;
+}

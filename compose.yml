@@ -1,0 +1,36 @@
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    init: true
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: 3001
+      ARMADA_DATA_DIR: /var/lib/armada/store
+      ARMADA_ORIGIN: https://${ARMADA_DOMAIN:?Set ARMADA_DOMAIN in .env}
+    volumes:
+      - armada_data:/var/lib/armada
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      ARMADA_DOMAIN: ${ARMADA_DOMAIN:?Set ARMADA_DOMAIN in .env}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      app:
+        condition: service_healthy
+volumes:
+  armada_data:
+  caddy_data:
+  caddy_config:

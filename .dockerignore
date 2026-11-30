@@ -1,0 +1,12 @@
+node_modules
+dist
+.git
+.env
+.env.*
+data
+backups
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.log
+*.tsbuildinfo
